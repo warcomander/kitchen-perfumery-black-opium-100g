@@ -75,14 +75,30 @@ def recipe_text():
     return "\n".join(lines)
 
 
-def main():
-    # Render once, sanity-check the batch arithmetic and the
-    # 1000-character gate, then write the entry with no trailing
-    # newline so the character count stays exact.
-    text = recipe_text()
+def validate(text):
+    """Check the batch arithmetic, the note list and the length gate.
+
+    Coffee must stay near parity with vanilla (the bitter balance the
+    brief asks for), every one of the eight public notes must appear,
+    and the finished text must fit the 1000-character limit.
+    """
+    grams = {name: g for _layer, oils in LAYERS for name, g in oils}
+    coffee = grams["unsweetened black-coffee fragrance oil"]
+    vanilla = grams["vanilla fragrance oil"]
+    assert coffee >= 0.85 * vanilla, (coffee, vanilla)
     assert abs(oil_total() + ALCOHOL_GRAMS - BATCH_GRAMS) < 1e-9
     assert abs(oil_total() / BATCH_GRAMS - 0.20) < 1e-9
+    for note in ("coffee", "vanilla", "jasmine", "orange blossom",
+                 "pear", "pink pepper", "patchouli", "cedarwood"):
+        assert note in text.lower(), note
     assert 1 <= len(text) <= 1000, len(text)
+
+
+def main():
+    # Render once, validate, then write the entry with no trailing
+    # newline so the character count stays exact.
+    text = recipe_text()
+    validate(text)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as handle:
         handle.write(text)
